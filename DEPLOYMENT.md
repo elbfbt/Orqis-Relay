@@ -1,0 +1,56 @@
+# Deployment
+
+The owner deploys entirely from GitHub and browser dashboards (iPad Safari). No local computer, Docker or CLI is required. No account id, token, database id, OCID or IP is present in source: insert those values only in the dashboard.
+
+## Cloudflare (control plane) — do this first
+
+1. Cloudflare dashboard → **Workers & Pages** → **Create** → import `elbfbt/Orqis-Relay`.
+2. Build command: `npm run build` (syntax checks, `tsc --noEmit`, then 77 assertions; a failure blocks the deploy). Deploy command stays `npx wrangler deploy` if offered. Framework preset: none.
+3. Stay on **Workers Free**. Do not add a card, Workers Paid, a spending-limit upgrade, R2, Workflows or Containers.
+4. Worker → **Settings** → **Variables and Secrets**, add as **Secret**:
+
+   | Name | Required | Purpose |
+   | --- | --- | --- |
+   | `APP_PASSWORD` | Yes | Owner login. |
+   | `SESSION_SECRET` | Yes | Signs the HttpOnly same-site session cookie. Long random value. |
+   | `GROQ_API_KEY` | For chat/Battle | Owner's own Groq key (free tier). |
+   | `GUEST_PASSWORD` | Optional | Separate password for a trusted friend. |
+   | `OPENROUTER_API_KEY`, `GEMINI_API_KEY` | Optional | Owner's own free-tier keys; Gemini project must have no billing. |
+   | `CREDENTIAL_ENCRYPTION_KEY` | Optional | Enables AES-GCM encrypted persistent BYOK credentials in D1. Without it BYOK is session-only. |
+   | `ORACLE_COMPUTE_ENDPOINT`, `ORACLE_SERVICE_TOKEN` | Optional | Only for the disabled-by-default Oracle compute adapter. |
+
+5. Deploy the new version. Open `https://<worker>.workers.dev` and run the real-API checklist in `FIRST_DEPLOY.md`.
+
+## BYOK behaviour after deploy
+
+- Owner: after logging in, Settings → Providers (the `/api/providers` endpoints) can add their own key; `Add Provider` with `persist: true` stores AES-GCM ciphertext in D1 (requires `CREDENTIAL_ENCRYPTION_KEY`). Default is **session-only**: the key lives in server-side isolate memory with a 12-hour TTL and is never in a cookie, localStorage, log, event or prompt.
+- Friend: logs in with `GUEST_PASSWORD`, gets their own session identity, sees "Configure your AI provider to begin", adds their key for the session, and uses only their own quota. Owner secrets are unreachable to guests by construction.
+- Remove credentials afterward with `DELETE /api/providers/:provider` (or log out; session-only credentials expire with the isolate).
+
+## D1 (optional, migration-based)
+
+`migrations/0001_init.sql` creates the relational schema with `user_id` ownership, indexes and foreign keys. It is **not wired yet**, because no real database id exists and none is fabricated.
+
+When the owner creates a D1 database in the dashboard:
+
+1. Workers & Pages → **D1** → **Create**, note the database name/id (keep it in the dashboard, not in chat).
+2. Worker → **Settings** → **Bindings** → add a D1 binding named `DB`.
+3. Apply the migration with Wrangler (requires a Cloudflare API token, e.g. from a browser-based dev environment): `npx wrangler d1 execute <DB_NAME> --remote --file=migrations/0001_init.sql`. The `d1Store(env.DB)` adapter then becomes active automatically; nothing else needs editing.
+4. Documented backup strategy (not implemented): export the D1 database with `wrangler d1 export`, keep Cloudflare's Time Travel (7 days on Free), and store the export outside the repo. Recovery = restore into a new database and re-point the `DB` binding. **No automated backup system exists yet.**
+
+## Oracle (optional, currently blocked by the zero-cost rules)
+
+Official Oracle docs (checked 1 January 2027) require a credit/debit card at signup and include a $300/30-day trial; Pay As You Go bills usage above Always Free limits. That conflicts with "$0 forever, no credit card, no billing account" and "no Docker". Therefore:
+
+- The `oracleComputeProvider` is **disabled by default**; `health()` reports `UNKNOWN`, `submitJob()` fails fast.
+- To enable it in a future version the owner must explicitly change the cost policy, then supply `ORACLE_COMPUTE_ENDPOINT` (HTTPS), `ORACLE_SERVICE_TOKEN`, and the intended free envelope. Oracle's Always Free ARM allowance is 2 OCPUs / 12 GB RAM, 200 GB block storage (1,500 OCPU-hours + 9,000 GB-hours per month) — see `FREE_LIMITS.md`. Always use ARM64-compatible images; no x86-only binaries.
+- No VM, Docker image, systemd unit, firewall rule, reverse proxy or OCID exists in this repo. Do not create an autoscaling configuration.
+- Request shape when enabled is an asynchronous `submit job → job id → status events → completion artifact`; HMAC-signed with timestamp and job id, HTTPS only, and the endpoint must verify the signature and replay window. A long-running job must never hold a Worker request open.
+
+## GitHub Actions
+
+`.github/workflows/ci.yml` runs `npm ci && npm run build` on pushes and pull requests using free public-repo minutes. It uses no secrets and does not deploy.
+
+## Health
+
+`GET /api/health` (authenticated) reports `zeroCostMode`, configured provider ids, compute health and the infrastructure cost display. It never reports a key or an account id.

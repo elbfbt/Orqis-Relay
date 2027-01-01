@@ -4,7 +4,7 @@ export function fakeProvider(options = {}) {
   const fn = async (url, init) => {
     const body = JSON.parse(init.body);
     const last = body.messages.at(-1).content;
-    seen.push({ url, body, last });
+    seen.push({ url, body, last, init });
     if (body.model === options.down) return new Response("", { status: 500 });
     if (options.status && seen.length <= (options.statusTimes ?? 1)) {
       return new Response("", { status: options.status, headers: options.headers ?? {} });

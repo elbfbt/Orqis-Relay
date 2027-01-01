@@ -1,0 +1,16 @@
+# Secrets and local configuration never enter the repository.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+oci_config
+config
+credentials.json
+.dev.vars
+.wrangler/
+node_modules/
+dist/
+coverage/
+.DS_Store
+npm-debug.log*
