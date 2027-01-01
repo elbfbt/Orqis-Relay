@@ -1,0 +1,71 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Foreman</title><script src="./support.js"></script></head><body><x-dc><helmet><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,700&family=Atkinson+Hyperlegible:wght@400;700&display=swap"><style>
+body{margin:0}a{color:oklch(.24 .05 262)}a:hover{color:oklch(.4 .1 262)}
+.app{--ink:oklch(.24 .05 262);--mute:oklch(.46 .035 262);--bg:oklch(.965 .006 262);--card:oklch(.995 .002 262);--line:oklch(.89 .012 262);--go:oklch(.86 .16 92);--tint:oklch(.95 .07 95);--ok:oklch(.45 .11 155);--no:oklch(.48 .17 28);width:1180px;height:820px;display:flex;background:var(--bg);color:var(--ink);font:15px/1.5 'Atkinson Hyperlegible',sans-serif;overflow:hidden}
+h1,h2{font-family:Archivo,sans-serif;font-stretch:125%;margin:0;line-height:1.2;text-wrap:balance}h1{font-size:26px}h2{font-size:18px}p{margin:0;max-width:65ch;text-wrap:pretty}
+nav{width:172px;padding:24px 12px;display:flex;flex-direction:column;gap:4px;border-right:1px solid var(--line)}nav a{text-decoration:none;padding:11px 12px;border-radius:8px}nav a[aria-current]{background:var(--ink);color:var(--card)}
+main{flex:1;display:flex;min-width:0}section{flex:1;min-width:0;padding:32px;display:flex;flex-direction:column;gap:12px}aside{width:280px;padding:32px 24px;background:var(--card);border-left:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+.m{color:var(--mute);font-size:13px}.r{display:flex;align-items:center;gap:12px}.sp{justify-content:space-between}.li{border-top:1px solid var(--line);padding-top:12px}
+button,textarea{font:inherit;color:inherit}button{min-height:44px;padding:8px 18px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-weight:700;transition:background-color .15s ease-out}button:hover{background:var(--tint)}.pri{background:var(--ink);color:var(--card)}.pri:hover{background:oklch(.34 .08 262)}:focus-visible{outline:3px solid oklch(.55 .17 262);outline-offset:2px}
+textarea{resize:none;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}label{display:flex;align-items:center;gap:8px;min-height:44px}input{width:20px;height:20px;accent-color:var(--ink)}fieldset{border:0;padding:0;margin:0}
+.bar{height:6px;border-radius:3px;background:var(--line)}.bar i{display:block;height:6px;border-radius:3px;background:var(--ink)}.ok{color:var(--ok);font-weight:700}.no{color:var(--no);font-weight:700}
+.g{display:grid;grid-template-columns:96px repeat(5,1fr);gap:6px 4px;align-items:center}.c{height:30px;border-radius:6px;display:grid;place-items:center;font-size:13px;background:var(--line)}.d{background:var(--ink)}.w{background:var(--go);font-weight:700}.f{background:var(--no);color:var(--card);font-weight:700}
+@media (prefers-reduced-motion:reduce){button{transition:none}}
+</style></helmet><div class="app">
+<nav><h2 style="padding:0 12px 20px">Foreman</h2>
+<a href="#">Chat</a>
+<a href="#">New run</a>
+<a href="#" aria-current="page">Runs</a>
+<a href="#">Workflows</a>
+<a href="#">Skills</a>
+<a href="#">Settings</a>
+<p class="m" style="margin-top:auto;padding:0 12px">Spent this month: $0.00. Paid models are locked off.</p></nav>
+<main><section><div class="r sp"><h1>Dental master’s comparison</h1><div class="r"><button>Pause run</button><button>Stop run</button></div></div><p>Turkey is redoing two fields. Germany is waiting 18 s for Groq.</p><div class="g m" style="margin-top:20px"><span>Agent</span><span>Search</span><span>Read</span><span>Extract</span><span>Check</span><span>Verify</span></div>
+<div class="li g"><b>Italy</b>
+<span class="c d" role="img" aria-label="Done"></span>
+<span class="c d" role="img" aria-label="Done"></span>
+<span class="c d" role="img" aria-label="Done"></span>
+<span class="c d" role="img" aria-label="Done"></span>
+<span class="c d" role="img" aria-label="Done"></span>
+<span class="m" style="grid-column:2/-1">Passed, 6 of 6 fields</span></div>
+<div class="li g"><b>Turkey</b>
+<span class="c d" role="img" aria-label="Done"></span>
+<span class="c d" role="img" aria-label="Done"></span>
+<span class="c d" role="img" aria-label="Done"></span>
+<span class="c f">Failed</span>
+<span class="c" role="img" aria-label="Not started"></span>
+<span class="m" style="grid-column:2/-1">Retry 1 of 2: searching for tuition and deadline</span></div>
+<div class="li g"><b>Germany</b>
+<span class="c d" role="img" aria-label="Done"></span>
+<span class="c w">Reading</span>
+<span class="c" role="img" aria-label="Not started"></span>
+<span class="c" role="img" aria-label="Not started"></span>
+<span class="c" role="img" aria-label="Not started"></span>
+<span class="m" style="grid-column:2/-1">Waiting for Groq’s per-minute limit</span></div>
+<div class="li g"><b>Costs</b>
+<span class="c" role="img" aria-label="Not started"></span>
+<span class="c" role="img" aria-label="Not started"></span>
+<span class="c" role="img" aria-label="Not started"></span>
+<span class="c" role="img" aria-label="Not started"></span>
+<span class="c" role="img" aria-label="Not started"></span>
+<span class="m" style="grid-column:2/-1">Starts when Turkey and Germany finish</span></div>
+<div class="li g"><b>Critic</b>
+<span class="c" role="img" aria-label="Not started"></span>
+<span class="c" role="img" aria-label="Not started"></span>
+<span class="c" role="img" aria-label="Not started"></span>
+<span class="c" role="img" aria-label="Not started"></span>
+<span class="c" role="img" aria-label="Not started"></span>
+<span class="m" style="grid-column:2/-1">Starts after research</span></div>
+<div class="li g"><b>Writer</b>
+<span class="c" role="img" aria-label="Not started"></span>
+<span class="c" role="img" aria-label="Not started"></span>
+<span class="c" role="img" aria-label="Not started"></span>
+<span class="c" role="img" aria-label="Not started"></span>
+<span class="c" role="img" aria-label="Not started"></span>
+<span class="m" style="grid-column:2/-1">Starts after the critic</span></div>
+</section><aside><h2>Turkey check</h2>
+<div class="r sp"><span>Program</span><span class="ok">Passed</span></div><div class="r sp"><span>Scholarship</span><span class="ok">Passed</span></div><div class="r sp"><span>Tuition</span><span class="no">Quote not on page</span></div><div class="r sp"><span>Deadline</span><span class="no">Missing</span></div>
+<p class="m">Passed fields are kept.</p><h2 class="li" style="margin-top:12px">Activity</h2>
+<p><span class="m">12:04:11</span><br>Turkey is searching for the deadline</p><p><span class="m">12:04:09</span><br>Turkey failed the source check</p><p><span class="m">12:03:55</span><br>Italy passed validation</p><p><span class="m">12:03:41</span><br>Italy found 8 sources</p></aside></main>
+</div></x-dc><script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1180,"height":820}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script></body></html>
