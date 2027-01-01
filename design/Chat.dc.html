@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Foreman</title><script src="./support.js"></script></head><body><x-dc><helmet><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,700&family=Atkinson+Hyperlegible:wght@400;700&display=swap"><style>
+body{margin:0}a{color:oklch(.24 .05 262)}a:hover{color:oklch(.4 .1 262)}
+.app{--ink:oklch(.24 .05 262);--mute:oklch(.46 .035 262);--bg:oklch(.965 .006 262);--card:oklch(.995 .002 262);--line:oklch(.89 .012 262);--go:oklch(.86 .16 92);--tint:oklch(.95 .07 95);--ok:oklch(.45 .11 155);--no:oklch(.48 .17 28);width:1180px;height:820px;display:flex;background:var(--bg);color:var(--ink);font:15px/1.5 'Atkinson Hyperlegible',sans-serif;overflow:hidden}
+h1,h2{font-family:Archivo,sans-serif;font-stretch:125%;margin:0;line-height:1.2;text-wrap:balance}h1{font-size:26px}h2{font-size:18px}p{margin:0;max-width:65ch;text-wrap:pretty}
+nav{width:172px;padding:24px 12px;display:flex;flex-direction:column;gap:4px;border-right:1px solid var(--line)}nav a{text-decoration:none;padding:11px 12px;border-radius:8px}nav a[aria-current]{background:var(--ink);color:var(--card)}
+main{flex:1;display:flex;min-width:0}section{flex:1;min-width:0;padding:32px;display:flex;flex-direction:column;gap:12px}aside{width:280px;padding:32px 24px;background:var(--card);border-left:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+.m{color:var(--mute);font-size:13px}.r{display:flex;align-items:center;gap:12px}.sp{justify-content:space-between}.li{border-top:1px solid var(--line);padding-top:12px}
+button,textarea{font:inherit;color:inherit}button{min-height:44px;padding:8px 18px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-weight:700;transition:background-color .15s ease-out}button:hover{background:var(--tint)}.pri{background:var(--ink);color:var(--card)}.pri:hover{background:oklch(.34 .08 262)}:focus-visible{outline:3px solid oklch(.55 .17 262);outline-offset:2px}
+textarea{resize:none;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}label{display:flex;align-items:center;gap:8px;min-height:44px}input{width:20px;height:20px;accent-color:var(--ink)}fieldset{border:0;padding:0;margin:0}
+.bar{height:6px;border-radius:3px;background:var(--line)}.bar i{display:block;height:6px;border-radius:3px;background:var(--ink)}.ok{color:var(--ok);font-weight:700}.no{color:var(--no);font-weight:700}
+.g{display:grid;grid-template-columns:96px repeat(5,1fr);gap:6px 4px;align-items:center}.c{height:30px;border-radius:6px;display:grid;place-items:center;font-size:13px;background:var(--line)}.d{background:var(--ink)}.w{background:var(--go);font-weight:700}.f{background:var(--no);color:var(--card);font-weight:700}
+@media (prefers-reduced-motion:reduce){button{transition:none}}
+.chat{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 32px 16px;position:relative}.col{width:100%;max-width:720px}.th{flex:1;display:flex;flex-direction:column;gap:20px}.u{align-self:flex-end;max-width:80%;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px}.chip{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:13px;background:var(--bg);margin:0 6px 6px 0}.box{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:12px;display:flex;flex-direction:column;gap:8px;box-sizing:border-box}.box textarea{border:0;height:44px}.menu{position:absolute;left:131px;bottom:178px;width:380px;box-sizing:border-box;background:var(--card);border:1px solid var(--ink);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px}.o{display:flex;justify-content:space-between;padding:6px 8px;border-radius:8px}</style></helmet><div class="app">
+<nav><h2 style="padding:0 12px 20px">Foreman</h2>
+<a href="#" aria-current="page">Chat</a>
+<a href="#">New run</a>
+<a href="#">Runs</a>
+<a href="#">Workflows</a>
+<a href="#">Skills</a>
+<a href="#">Settings</a>
+<p class="m" style="margin-top:auto;padding:0 12px">Spent this month: $0.00. Paid models are locked off.</p></nav>
+<main><div class="chat"><div class="col th">
+<div class="u"><span class="chip">transcript.pdf, about 3,200 tokens</span><span class="chip">certificate.jpg, about 2,000 tokens</span><br>What do these two files say about my grades?</div>
+<div><p class="m">qwen3.8-27b on Groq, medium effort</p><p>Your transcript shows a CGPA of [value]. The certificate confirms [degree] from [university]. To check this against a program’s minimum, switch to Team so the requirement is looked up and verified.</p></div></div>
+<div class="col box"><textarea aria-label="Message" placeholder="Message Foreman"></textarea><div class="r sp"><div class="r"><button>Add file or image</button><button aria-haspopup="menu">qwen3.8, medium</button></div><div class="r"><div class="r" style="gap:4px" role="group" aria-label="Mode"><button class="pri">Just chat</button><button class="">Team</button></div><button class="pri">Send</button></div></div></div><p class="m">Text is pulled from files on your iPad. Images need a model that reads images.</p>
+<div class="menu" role="menu" aria-label="Choose a model">
+<b>Groq</b><div style="background:var(--tint);border-radius:8px"><div class="o"><b>qwen3.8-27b</b><span class="m">Reads images</span></div><div class="r" style="padding:0 8px 8px;gap:4px"><span class="m">Effort</span><button>Low</button><button class="pri" aria-pressed="true">Medium</button><button>High</button></div></div>
+<div class="o"><span>gpt-oss-120b</span><span class="m">Text only, has effort</span></div>
+<b>Google</b><div class="o"><span>Gemini Flash</span><span class="m">Reads images, learns from prompts</span></div>
+<b>OpenRouter</b><div class="o"><span>Free models</span><span class="m">Varies by model</span></div>
+<p class="li m">Higher effort uses more quota. Add provider keys in Settings.</p></div></div></main>
+</div></x-dc><script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1180,"height":820}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script></body></html>

@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Foreman</title><script src="./support.js"></script></head><body><x-dc><helmet><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,700&family=Atkinson+Hyperlegible:wght@400;700&display=swap"><style>
+body{margin:0}a{color:oklch(.24 .05 262)}a:hover{color:oklch(.4 .1 262)}
+.app{--ink:oklch(.24 .05 262);--mute:oklch(.46 .035 262);--bg:oklch(.965 .006 262);--card:oklch(.995 .002 262);--line:oklch(.89 .012 262);--go:oklch(.86 .16 92);--tint:oklch(.95 .07 95);--ok:oklch(.45 .11 155);--no:oklch(.48 .17 28);width:1180px;height:820px;display:flex;background:var(--bg);color:var(--ink);font:15px/1.5 'Atkinson Hyperlegible',sans-serif;overflow:hidden}
+h1,h2{font-family:Archivo,sans-serif;font-stretch:125%;margin:0;line-height:1.2;text-wrap:balance}h1{font-size:26px}h2{font-size:18px}p{margin:0;max-width:65ch;text-wrap:pretty}
+nav{width:172px;padding:24px 12px;display:flex;flex-direction:column;gap:4px;border-right:1px solid var(--line)}nav a{text-decoration:none;padding:11px 12px;border-radius:8px}nav a[aria-current]{background:var(--ink);color:var(--card)}
+main{flex:1;display:flex;min-width:0}section{flex:1;min-width:0;padding:32px;display:flex;flex-direction:column;gap:12px}aside{width:280px;padding:32px 24px;background:var(--card);border-left:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+.m{color:var(--mute);font-size:13px}.r{display:flex;align-items:center;gap:12px}.sp{justify-content:space-between}.li{border-top:1px solid var(--line);padding-top:12px}
+button,textarea{font:inherit;color:inherit}button{min-height:44px;padding:8px 18px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-weight:700;transition:background-color .15s ease-out}button:hover{background:var(--tint)}.pri{background:var(--ink);color:var(--card)}.pri:hover{background:oklch(.34 .08 262)}:focus-visible{outline:3px solid oklch(.55 .17 262);outline-offset:2px}
+textarea{resize:none;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}label{display:flex;align-items:center;gap:8px;min-height:44px}input{width:20px;height:20px;accent-color:var(--ink)}fieldset{border:0;padding:0;margin:0}
+.bar{height:6px;border-radius:3px;background:var(--line)}.bar i{display:block;height:6px;border-radius:3px;background:var(--ink)}.ok{color:var(--ok);font-weight:700}.no{color:var(--no);font-weight:700}
+.g{display:grid;grid-template-columns:96px repeat(5,1fr);gap:6px 4px;align-items:center}.c{height:30px;border-radius:6px;display:grid;place-items:center;font-size:13px;background:var(--line)}.d{background:var(--ink)}.w{background:var(--go);font-weight:700}.f{background:var(--no);color:var(--card);font-weight:700}
+@media (prefers-reduced-motion:reduce){button{transition:none}}
+</style></helmet><div class="app">
+<nav><h2 style="padding:0 12px 20px">Foreman</h2>
+<a href="#">Chat</a>
+<a href="#" aria-current="page">New run</a>
+<a href="#">Runs</a>
+<a href="#">Workflows</a>
+<a href="#">Skills</a>
+<a href="#">Settings</a>
+<p class="m" style="margin-top:auto;padding:0 12px">Spent this month: $0.00. Paid models are locked off.</p></nav>
+<main><section><h1>What should the team work on?</h1><p class="m">Foreman splits your request into tasks, checks claims against their sources, then writes one answer.</p>
+<label for="p" style="min-height:0;margin-top:12px"><b>Your request</b></label><textarea id="p" style="height:104px;font-size:17px">Compare Italy, Turkey and Germany for a dental master’s: tuition, scholarships, eligibility for Egyptian applicants, and whether my CGPA is enough.</textarea>
+<div class="r sp"><div class="r" style="gap:4px" role="group" aria-label="Mode"><button class="pri" aria-pressed="true">Auto</button><button aria-pressed="false">Manual</button><button aria-pressed="false">Hybrid</button></div><button class="pri">Plan the run</button></div>
+<p class="m">Auto picks the tasks, agents and skills for you.</p>
+<div class="r" style="gap:24px"><label><input type="checkbox" checked> Review the plan first</label><label><input type="checkbox" checked> Private: skip models that learn from prompts</label></div>
+<h2 style="margin-top:24px">Recent runs</h2>
+<div class="li r sp"><span>Scholarship deadlines in Germany</span><span class="ok">Completed</span></div>
+<div class="li r sp"><span>Turkish programs taught in English</span><b>2 fields unverified</b></div>
+<div class="li r sp"><span>Review my motivation letter</span><span class="ok">Completed</span></div></section>
+<aside><h2>Free quota left</h2>
+<div>Groq today: 63 of 100<div class="bar"><i style="width:63%"></i></div></div>
+<div>OpenRouter today: 41 of 50<div class="bar"><i style="width:82%"></i></div></div>
+<div>Search this month: about 812 of 1,000<div class="bar"><i style="width:81%"></i></div></div>
+<p class="m">Gemini is off while Private is on.</p>
+<p class="li m">If a run needs more, it pauses until the quota resets. It never switches to a paid model.</p></aside></main>
+</div></x-dc><script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1180,"height":820}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script></body></html>
