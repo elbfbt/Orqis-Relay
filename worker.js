@@ -25,7 +25,11 @@ catch(e){chat.pop();out.textContent=e.message}$('send').disabled=false};
 export default {
   async fetch(req, env) {
     const { pathname } = new URL(req.url);
-    if (pathname === "/") return new Response(PAGE, { headers: { "content-type": "text/html;charset=utf-8" } });
+    if (pathname === "/") {
+      // Built React app when deployed with static assets; baseline page in tests/local use.
+      if (env.ASSETS) return env.ASSETS.fetch(new Request(new URL("/index.html", req.url), { headers: req.headers }));
+      return new Response(PAGE, { headers: { "content-type": "text/html;charset=utf-8" } });
+    }
     const publicRes = await handlePublicRequest(req, env);
     if (publicRes) return publicRes;
     const principal = await authenticate(req, env);

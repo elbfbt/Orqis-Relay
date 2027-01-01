@@ -5,7 +5,7 @@ The owner deploys entirely from GitHub and browser dashboards (iPad Safari). No 
 ## Cloudflare (control plane) — do this first
 
 1. Cloudflare dashboard → **Workers & Pages** → **Create** → import `elbfbt/Orqis-Relay`.
-2. Build command: `npm run build` (syntax checks, `tsc --noEmit`, then 77 assertions; a failure blocks the deploy). Deploy command stays `npx wrangler deploy` if offered. Framework preset: none.
+2. Build command: `npm run build` (syntax checks, `tsc --noEmit`, 95 assertions, then `vite build`; a failure blocks the deploy). `wrangler.jsonc` serves the resulting `dist/client` through the `ASSETS` binding, so the deploy command must remain `npx wrangler deploy` (or the dashboard's equivalent that uses the config). Framework preset: none. Do not use a Pages-style `assets-only` deploy: the Worker serves the API on the same origin.
 3. Stay on **Workers Free**. Do not add a card, Workers Paid, a spending-limit upgrade, R2, Workflows or Containers.
 4. Worker → **Settings** → **Variables and Secrets**, add as **Secret**:
 
@@ -19,11 +19,11 @@ The owner deploys entirely from GitHub and browser dashboards (iPad Safari). No 
    | `CREDENTIAL_ENCRYPTION_KEY` | Optional | Enables AES-GCM encrypted persistent BYOK credentials in D1. Without it BYOK is session-only. |
    | `ORACLE_COMPUTE_ENDPOINT`, `ORACLE_SERVICE_TOKEN` | Optional | Only for the disabled-by-default Oracle compute adapter. |
 
-5. Deploy the new version. Open `https://<worker>.workers.dev` and run the real-API checklist in `FIRST_DEPLOY.md`.
+5. Deploy the new version. Open `https://<worker>.workers.dev`, sign in with `APP_PASSWORD`, then add your provider keys under **Settings → AI providers**; run the real-API checklist in `FIRST_DEPLOY.md`.
 
 ## BYOK behaviour after deploy
 
-- Owner: after logging in, Settings → Providers (the `/api/providers` endpoints) can add their own key; `Add Provider` with `persist: true` stores AES-GCM ciphertext in D1 (requires `CREDENTIAL_ENCRYPTION_KEY`). Default is **session-only**: the key lives in server-side isolate memory with a 12-hour TTL and is never in a cookie, localStorage, log, event or prompt.
+- Owner: after logging in, **Settings → AI providers** (`/api/providers`) can add their own key; `Add Provider` with `persist: true` stores AES-GCM ciphertext in D1 (requires `CREDENTIAL_ENCRYPTION_KEY`). Default is **session-only**: the key lives in server-side isolate memory with a 12-hour TTL and is never in a cookie, localStorage, log, event or prompt.
 - Friend: logs in with `GUEST_PASSWORD`, gets their own session identity, sees "Configure your AI provider to begin", adds their key for the session, and uses only their own quota. Owner secrets are unreachable to guests by construction.
 - Remove credentials afterward with `DELETE /api/providers/:provider` (or log out; session-only credentials expire with the isolate).
 
