@@ -27,7 +27,9 @@ const SECRET_PATTERNS = [
 /** @param {unknown} value */
 export function redact(value) {
   let text = typeof value === "string" ? value : JSON.stringify(value ?? "");
-  for (const re of SECRET_PATTERNS) text = text.replace(re, (m, p1) => (p1 ? p1 + "[redacted]" : "[redacted]"));
+  // A capture group is a safe prefix ("Bearer ", "api_key=") only when it is
+  // shorter than the whole match; the first patterns capture the secret itself.
+  for (const re of SECRET_PATTERNS) text = text.replace(re, (m, p1) => (p1 && p1 !== m ? p1 + "[redacted]" : "[redacted]"));
   return text;
 }
 

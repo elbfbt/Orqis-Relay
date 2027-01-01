@@ -1,7 +1,7 @@
 // Streaming egress: one registered free model, one user-scoped key.
 import { MODELS } from "../../../relay.js";
 import { assertZeroCost } from "../../domain/cost-policy.js";
-import { PolicyViolationError } from "../../domain/errors.js";
+import { PolicyViolationError, ProviderNotConfiguredError } from "../../domain/errors.js";
 
 const API = {
   groq: ["https://api.groq.com/openai/v1/chat/completions"],
@@ -33,7 +33,7 @@ export async function askStream(input) {
   if (!descriptor || descriptor.model !== m.model || descriptor.p !== m.provider || !API[m.provider]) throw new PolicyViolationError("Model is not in the free registry");
   assertZeroCost({ provider: m.provider, freeTier: m.freeTier, requiresPayment: false, cost: 0 });
   const key = input.credentials[m.provider];
-  if (!key) throw new PolicyViolationError("No credential configured for this provider by this user");
+  if (!key) throw new ProviderNotConfiguredError();
   const body = { model: m.model, messages: toProviderMessages(input.messages), stream: true, max_tokens: 2000 };
   if (m.effort && input.effort) body.reasoning_effort = input.effort;
   if (m.provider === "openrouter") body.provider = { max_price: { prompt: 0, completion: 0 } };

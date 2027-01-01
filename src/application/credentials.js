@@ -3,11 +3,7 @@
 /** @typedef {import('../domain/types').CredentialMap} CredentialMap */
 /** @typedef {import('../domain/types').ProviderConfigView} ProviderConfigView */
 import { AuthorizationError, PolicyViolationError } from "../domain/errors.js";
-import { PROVIDER_REGISTRY } from "../domain/model-registry.js";
 import { redact } from "../domain/events.js";
-
-/** Worker secret names for the owner's own keys. Guests never see these. */
-export const SECRET_NAMES = { groq: "GROQ_API_KEY", openrouter: "OPENROUTER_API_KEY", gemini: "GEMINI_API_KEY" };
 
 /** @param {Principal} principal @param {string} resourceUserId */
 export function assertOwnership(principal, resourceUserId) {
@@ -16,25 +12,18 @@ export function assertOwnership(principal, resourceUserId) {
 }
 
 /**
- * Resolve ONLY this principal's credentials.
- * Owner: own BYOK entries first, then their own Worker secrets.
- * Guest: own BYOK entries only — env secrets are unreachable.
- * @param {{ principal: Principal, vault: { get(userId: string, provider: string): Promise<string|null>, list(userId: string): Promise<{provider:string,enabled:boolean,scope:'session'|'persistent',credentialReference:string}[]>}, env: Record<string, unknown> }} input
+ * Resolve ONLY this principal's own vault entries. Worker `env` is deliberately
+ * not a credential source: a global provider secret must never become a fallback.
+ * @param {{ principal: Principal, vault: { get(userId: string, provider: string): Promise<string|null>, list(userId: string): Promise<{provider:string,enabled:boolean,scope:'session'|'persistent',credentialReference:string}[]>} }} input
  * @returns {Promise<CredentialMap>}
  */
-export async function resolveCredentials({ principal, vault, env }) {
+export async function resolveCredentials({ principal, vault }) {
   /** @type {CredentialMap} */
   const out = {};
   for (const cfg of await vault.list(principal.userId)) {
     if (!cfg.enabled) continue;
     const key = await vault.get(principal.userId, cfg.provider);
     if (key) out[cfg.provider] = key;
-  }
-  if (principal.role === "owner") {
-    for (const provider of PROVIDER_REGISTRY) {
-      const secret = env[SECRET_NAMES[provider.id]];
-      if (!out[provider.id] && typeof secret === "string" && secret) out[provider.id] = secret;
-    }
   }
   return out;
 }
@@ -49,7 +38,7 @@ export function describeProviders(principal, credentials, configs) {
       provider,
       enabled: true,
       scope: cfg?.scope ?? "persistent",
-      credentialReference: cfg?.credentialReference ?? "worker-secret",
+      credentialReference: cfg?.credentialReference ?? "user-credential",
       credentialLabel: "Your API key",
     });
   }

@@ -3,11 +3,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../worker.js";
 import { fakeProvider, withFetch } from "./support.mjs";
+import { createContext } from "../src/api/routes.js";
 
 const env = {
   APP_PASSWORD: "owner-password-test", GUEST_PASSWORD: "friend-password-test",
-  SESSION_SECRET: "session-secret-test", GROQ_API_KEY: "OWNER_GROQ_KEY_12345",
+  SESSION_SECRET: "session-secret-test", GROQ_API_KEY: "GLOBAL_KEY_MUST_BE_IGNORED_12345",
 };
+// This owner's own key lives in the user-scoped vault, not in env.
+const USER_KEY = "OWNER_BYOK_GROQ_12345";
+await createContext(env).vault.put({ userId: "owner", provider: "groq", key: USER_KEY });
 let ipSeq = 0;
 const req = (path, body, cookie, method) => new Request(`https://example.test${path}`, {
   method: method ?? (body ? "POST" : "GET"),
@@ -28,7 +32,8 @@ test("/api/registry exposes capabilities, privacy and freshness, but no key", as
   assert.deepEqual(r.body.models.map((m) => m.id), ["oss120", "qwen", "oss20"]);
   assert.equal(r.body.models.find((m) => m.id === "qwen").vision, true);
   assert.equal(r.body.dateChecked, "2027-01-01");
-  assert.ok(!JSON.stringify(r.body).includes("OWNER_GROQ_KEY_12345"));
+  assert.ok(!JSON.stringify(r.body).includes("GLOBAL_KEY_MUST_BE_IGNORED_12345"));
+  assert.ok(!JSON.stringify(r.body).includes(USER_KEY));
   const cookie = await login(env.GUEST_PASSWORD);
   await worker.fetch(req("/api/providers", { provider: "openrouter", apiKey: "FRIEND_OR_KEY_abcdefgh" }, cookie), env);
   const guest = await read(await worker.fetch(req("/api/registry", null, cookie), env));
@@ -77,7 +82,7 @@ test("/api/chat/stream streams only the chosen free model and hides thinking", a
     assert.equal(calls.length, 1);
     assert.equal(calls[0].body.model, "qwen/qwen3.8-27b");
     assert.equal(calls[0].body.reasoning_effort, "high");
-    assert.equal(calls[0].headers.authorization, "Bearer OWNER_GROQ_KEY_12345");
+    assert.equal(calls[0].headers.authorization, `Bearer ${USER_KEY}`);
   } finally { globalThis.fetch = original; }
 });
 

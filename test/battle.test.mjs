@@ -6,8 +6,10 @@ import { battle, MODELS } from "../relay.js";
 import { fakeProvider, withFetch } from "./support.mjs";
 
 const history = [{ role: "user", content: "q" }];
+// Test-only credentials passed explicitly to the adapter; never read from env.
+const KEYS = { groq: "TEST_GROQ_KEY_12345", openrouter: "TEST_OR_KEY_12345", gemini: "TEST_GEMINI_KEY_12345" };
 const go = (chosen = MODELS.slice(0, 2), provider = fakeProvider()) =>
-  withFetch(provider, () => battle({}, chosen, history, "low"));
+  withFetch(provider, () => battle(chosen, history, "low", KEYS));
 const kinds = (provider) =>
   provider.seen.map(({ last }) => (last.startsWith("Other models") ? "challenge" : last.startsWith("Question:") ? "judge" : "open"));
 

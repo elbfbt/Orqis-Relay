@@ -93,12 +93,14 @@ No dependency can silently become paid: `ZERO_COST_MODE` is a constant, `hardBil
 
 | Master spec phase | State |
 | --- | --- |
-| 1 Foundation (frontend, D1, auth, chat, run model, agent model, workflow engine, events, provider abstraction, ZERO_COST_MODE) | Backend foundation + signed sessions + BYOK + domain/orchestrator/events/cost guard + React/Vite frontend (Chat, Battle, Runs, Settings) implemented and tested. D1 binding still **not** wired; saved chats use a per-isolate repository. |
+| 1 Foundation (frontend, D1, auth, chat, run model, agent model, workflow engine, events, provider abstraction, ZERO_COST_MODE) | Backend foundation + signed sessions + **strict BYOK** (no Worker-level provider secret is ever read) + domain/orchestrator/events/cost guard + React/Vite frontend (Chat, Battle, Runs, Settings) implemented and tested. D1 binding still **not** wired; saved chats use a per-isolate repository. |
 | 2 Multi-agent execution | Engine implemented with mocks and tested (concurrency, dependencies, validation, rework, synthesis, events, quota, cancellation). Live feed is `/api/events/:runId`; the Runs dashboard shows real task states, a timeline of replayed events and "Couldn't verify" gaps. |
 | 3 Oracle | ComputeProvider abstraction, router, reservations, health and a signed-but-disabled Oracle adapter implemented and tested. No VM provisioned (conflict above). |
 | 4 Skills | SKILL.md parsing, license/trust scan, permissions and assignment implemented and tested. Installation UI and GitHub fetching are not built. |
 | 5 Advanced tools | SSRF-protected URL checking implemented and tested; search/PDF/Python/browser execution not built. |
 | 6 Advanced UI | Not built (visual workflow editor is a later phase); the four core screens are built now. |
+
+Credential flow in production: signed session → `resolveCredentials()` (this user's vault entries only) → `available()`/`ask()`/`battle()`/`askStream()`/`createUserLLMProvider()` → that user's provider account. `env` is not a credential source; with no user key, provider requests fail with `PROVIDER_NOT_CONFIGURED` before any egress. A global provider secret left in the dashboard is inert.
 
 The `web/src/lib/markdown.ts` renderer escapes all source text and emits only a fixed tag set; streamed `<think>` blocks are removed server-side and again in the client. `npx impeccable detect` reports no findings.
 

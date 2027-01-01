@@ -5,7 +5,7 @@ The owner deploys entirely from GitHub and browser dashboards (iPad Safari). No 
 ## Cloudflare (control plane) — do this first
 
 1. Cloudflare dashboard → **Workers & Pages** → **Create** → import `elbfbt/Orqis-Relay`.
-2. Build command: `npm run build` (syntax checks, `tsc --noEmit`, 95 assertions, then `vite build`; a failure blocks the deploy). `wrangler.jsonc` serves the resulting `dist/client` through the `ASSETS` binding, so the deploy command must remain `npx wrangler deploy` (or the dashboard's equivalent that uses the config). Framework preset: none. Do not use a Pages-style `assets-only` deploy: the Worker serves the API on the same origin.
+2. Build command: `npm run build` (syntax checks, `tsc --noEmit`, 100 assertions, then `vite build`; a failure blocks the deploy). `wrangler.jsonc` serves the resulting `dist/client` through the `ASSETS` binding, so the deploy command must remain `npx wrangler deploy` (or the dashboard's equivalent that uses the config). Framework preset: none. Do not use a Pages-style `assets-only` deploy: the Worker serves the API on the same origin.
 3. Stay on **Workers Free**. Do not add a card, Workers Paid, a spending-limit upgrade, R2, Workflows or Containers.
 4. Worker → **Settings** → **Variables and Secrets**, add as **Secret**:
 
@@ -13,19 +13,19 @@ The owner deploys entirely from GitHub and browser dashboards (iPad Safari). No 
    | --- | --- | --- |
    | `APP_PASSWORD` | Yes | Owner login. |
    | `SESSION_SECRET` | Yes | Signs the HttpOnly same-site session cookie. Long random value. |
-   | `GROQ_API_KEY` | For chat/Battle | Owner's own Groq key (free tier). |
    | `GUEST_PASSWORD` | Optional | Separate password for a trusted friend. |
-   | `OPENROUTER_API_KEY`, `GEMINI_API_KEY` | Optional | Owner's own free-tier keys; Gemini project must have no billing. |
    | `CREDENTIAL_ENCRYPTION_KEY` | Optional | Enables AES-GCM encrypted persistent BYOK credentials in D1. Without it BYOK is session-only. |
    | `ORACLE_COMPUTE_ENDPOINT`, `ORACLE_SERVICE_TOKEN` | Optional | Only for the disabled-by-default Oracle compute adapter. |
 
-5. Deploy the new version. Open `https://<worker>.workers.dev`, sign in with `APP_PASSWORD`, then add your provider keys under **Settings → AI providers**; run the real-API checklist in `FIRST_DEPLOY.md`.
+5. **Do not** add any LLM provider key as a Worker secret (`GROQ_API_KEY`, `OPENROUTER_API_KEY`, `GEMINI_API_KEY` or similar). Orqis Relay is strictly BYOK: no `env` provider key is read by the app. If one exists by accident it is ignored, never used as a fallback. Provider keys are added per user inside the app after login.
+6. Deploy the new version. Open `https://<worker>.workers.dev`, sign in with `APP_PASSWORD`, then add your own provider keys under **Settings → AI providers**; run the real-API checklist in `FIRST_DEPLOY.md`.
 
 ## BYOK behaviour after deploy
 
 - Owner: after logging in, **Settings → AI providers** (`/api/providers`) can add their own key; `Add Provider` with `persist: true` stores AES-GCM ciphertext in D1 (requires `CREDENTIAL_ENCRYPTION_KEY`). Default is **session-only**: the key lives in server-side isolate memory with a 12-hour TTL and is never in a cookie, localStorage, log, event or prompt.
-- Friend: logs in with `GUEST_PASSWORD`, gets their own session identity, sees "Configure your AI provider to begin", adds their key for the session, and uses only their own quota. Owner secrets are unreachable to guests by construction.
-- Remove credentials afterward with `DELETE /api/providers/:provider` (or log out; session-only credentials expire with the isolate).
+- Friend: logs in with `GUEST_PASSWORD`, gets their own session identity, sees "Configure your AI provider to begin", adds their key for the session, and uses only their own quota. Each request is resolved through that user's session → their own vault entries → the provider adapter → their provider account.
+- With no user key configured, `/api/chat`, `/api/chat/stream` and `/api/runs` (POST) return `400 PROVIDER_NOT_CONFIGURED` with **"Configure your AI provider to begin."**; `/api/models`, `/api/registry` and `/api/providers` return empty lists. No global or other user's key fills the gap.
+- Remove credentials afterward with `DELETE /api/providers/:provider` (or log out; session-only credentials expire with the isolate). Subsequent provider requests then fail with `PROVIDER_NOT_CONFIGURED`, not a fallback.
 
 ## D1 (optional, migration-based)
 

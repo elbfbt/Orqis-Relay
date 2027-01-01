@@ -31,6 +31,10 @@ export class QuotaExhaustedError extends OrqisError {
 export class ProviderUnavailableError extends OrqisError {
   constructor(message) { super(message, "PROVIDER_UNAVAILABLE", "retryable"); }
 }
+/** No user-scoped key exists: refuse the call, never fall back to a shared key. */
+export class ProviderNotConfiguredError extends OrqisError {
+  constructor(message = "Configure your AI provider to begin.") { super(message, "PROVIDER_NOT_CONFIGURED", "requires-user-action"); }
+}
 export class ValidationFailedError extends OrqisError {
   constructor(message) { super(message, "VALIDATION_FAILED", "retryable"); }
 }

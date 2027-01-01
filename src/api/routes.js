@@ -9,7 +9,7 @@ import { createMemoryRunStore } from "../infrastructure/database/memory-store.js
 import { validatePlan } from "../domain/workflow.js";
 import { createComputeRouter } from "../application/compute.js";
 import { ZERO_COST_MODE, COST_POLICY, COST_DISPLAY } from "../domain/cost-policy.js";
-import { publicError, AuthorizationError, PolicyViolationError } from "../domain/errors.js";
+import { publicError, AuthorizationError, PolicyViolationError, ProviderNotConfiguredError } from "../domain/errors.js";
 import { redact } from "../domain/events.js";
 import { PROVIDER_REGISTRY, MODEL_REGISTRY, DATE_CHECKED } from "../domain/model-registry.js";
 import { createMemoryChatStore } from "../infrastructure/database/memory-chat-store.js";
@@ -83,7 +83,7 @@ export async function handleApiRequest(req, env, principal) {
     return Response.json({ userId: principal.userId, role: principal.role, zeroCostMode: ZERO_COST_MODE, costPolicy: COST_POLICY, ...COST_DISPLAY });
   }
 
-  const credentials = await resolveCredentials({ principal, vault: ctx.vault, env });
+  const credentials = await resolveCredentials({ principal, vault: ctx.vault });
   const configs = await ctx.vault.list(principal.userId);
 
   if (pathname === "/api/providers" && method === "GET") {
@@ -140,6 +140,7 @@ export async function handleApiRequest(req, env, principal) {
   if (pathname === "/api/chat/stream" && method === "POST") {
     assertSameOrigin(req);
     const { messages, ids, effort } = await jsonBody(req);
+    if (!Object.keys(credentials).length) return fail(new ProviderNotConfiguredError());
     if (!Array.isArray(messages) || !messages.length || !Array.isArray(ids) || !ids.length) return Response.json({ error: "Message and model are required" }, { status: 400 });
     const model = MODEL_REGISTRY.find((m) => ids.includes(m.id) && !!credentials[m.provider]);
     if (!model) return Response.json({ error: "Choose a configured free model" }, { status: 400 });
@@ -154,6 +155,7 @@ export async function handleApiRequest(req, env, principal) {
   if (pathname === "/api/runs" && method === "POST") {
     assertSameOrigin(req);
     const { objective, mode, plan } = await jsonBody(req);
+    if (!Object.keys(credentials).length) return fail(new ProviderNotConfiguredError());
     if (typeof objective !== "string" || !objective.trim()) return Response.json({ error: "Objective is required" }, { status: 400 });
     try {
       validatePlan(plan);

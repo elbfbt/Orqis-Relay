@@ -4,13 +4,21 @@ import assert from "node:assert/strict";
 import worker from "../worker.js";
 import { MODELS, available } from "../relay.js";
 import { fakeProvider, withFetch } from "./support.mjs";
+import { createContext } from "../src/api/routes.js";
 
 const env = {
   APP_PASSWORD: "fake-password-for-tests-only",
+  // Accidental global provider secrets: these must never be used for a request.
   GROQ_API_KEY: "fake-groq",
   OPENROUTER_API_KEY: "fake-openrouter",
   GEMINI_API_KEY: "fake-gemini",
 };
+// Only these user-scoped vault entries may reach a provider in this file.
+const KEYS = { groq: "USER_GROQ_KEY_12345", openrouter: "USER_OR_KEY_12345", gemini: "USER_GEMINI_KEY_12345" };
+const vault = createContext(env).vault;
+const configure = async () => { for (const [provider, key] of Object.entries(KEYS)) await vault.put({ userId: "owner", provider, key }); };
+const clear = async () => { for (const provider of Object.keys(KEYS)) await vault.remove("owner", provider); };
+await configure();
 const request = (path, body, password = env.APP_PASSWORD) =>
   new Request(`https://example.test${path}`, {
     method: body ? "POST" : "GET",
@@ -40,10 +48,15 @@ test("/api/models lists only models whose key is set, with no secrets", async ()
   assert.deepEqual(r.data, MODELS.map(({ id, name, effort }) => effort ? { id, name, effort } : { id, name }));
   assert.ok(!JSON.stringify(r.data).includes("fake-groq"));
 
-  const noKeys = await json(await worker.fetch(request("/api/models"), { APP_PASSWORD: env.APP_PASSWORD }));
-  assert.deepEqual(noKeys.data, []);
-  const groqOnly = await json(await worker.fetch(request("/api/models"), { APP_PASSWORD: env.APP_PASSWORD, GROQ_API_KEY: "x" }));
-  assert.deepEqual(groqOnly.data.map((m) => m.id), ["oss120", "qwen", "oss20"]);
+  await clear();
+  try {
+    // Global env keys exist, but no user key -> nothing is selectable.
+    const noKeys = await json(await worker.fetch(request("/api/models"), { APP_PASSWORD: env.APP_PASSWORD }));
+    assert.deepEqual(noKeys.data, []);
+    await vault.put({ userId: "owner", provider: "groq", key: KEYS.groq });
+    const groqOnly = await json(await worker.fetch(request("/api/models"), { APP_PASSWORD: env.APP_PASSWORD, GROQ_API_KEY: "x" }));
+    assert.deepEqual(groqOnly.data.map((m) => m.id), ["oss120", "qwen", "oss20"]);
+  } finally { await configure(); }
 });
 
 test("chat sends one request to the first ticked model", async () => {
@@ -61,6 +74,7 @@ test("chat sends one request to the first ticked model", async () => {
   assert.equal(provider.seen[0].body.max_tokens, 2000);
   assert.ok(!provider.seen[0].body.provider);
   assert.equal(provider.seen[0].url, "https://api.groq.com/openai/v1/chat/completions");
+  assert.equal(provider.seen[0].init.headers.authorization, `Bearer ${KEYS.groq}`);
 });
 
 test("battle mode is disabled with a reason when fewer than two models are chosen", async () => {
@@ -92,7 +106,7 @@ test("unknown model ids cannot smuggle in an unregistered model", async () => {
     messages: [{ role: "user", content: "q" }], ids: ["gpt-5-pro", "claude-opus"], mode: "chat",
   }), env));
   assert.equal(r.status, 502);
-  assert.match(r.data.error, /Tick a model first/);
+  assert.match(r.data.error, /Choose a configured free model/);
 });
 
 test("a provider error is reported, not hidden", async () => {
@@ -112,6 +126,7 @@ test("only free models can ever be selected", async () => {
   assert.deepEqual(MODELS.map((m) => m.model), allowed);
   assert.deepEqual(MODELS.map((m) => m.p), ["groq", "groq", "groq", "openrouter", "gemini"]);
   // Extra keys in env cannot add a paid provider to the registry.
-  assert.deepEqual(available({ ...env, OPENAI_API_KEY: "paid", ANTHROPIC_API_KEY: "paid" }), MODELS);
+  assert.deepEqual(available({ ...KEYS, OPENAI_API_KEY: "paid", ANTHROPIC_API_KEY: "paid" }), MODELS);
+  assert.deepEqual(available({}), []);
   assert.ok(MODELS.every((m) => !/\bpro\b|paid|opus|sonnet|gpt-5/i.test(m.model)));
 });
