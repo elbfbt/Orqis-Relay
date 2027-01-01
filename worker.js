@@ -1,4 +1,6 @@
 import { available, ask, battle } from "./relay.js";
+import { authenticate, handleApiRequest, handlePublicRequest, createContext } from "./src/api/routes.js";
+import { resolveCredentials } from "./src/application/credentials.js";
 
 const PAGE = String.raw`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orqis Relay</title>
 <style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui;max-width:720px;margin:auto;padding:16px}textarea,#pw{font:inherit;width:100%;box-sizing:border-box;padding:10px}button,select{font:inherit;min-height:44px;padding:0 16px}label{display:inline-block;min-height:36px;margin-right:16px}.a,.a p{white-space:pre-wrap}.a{border-top:1px solid #8886;padding:12px 0}</style>
@@ -24,18 +26,25 @@ export default {
   async fetch(req, env) {
     const { pathname } = new URL(req.url);
     if (pathname === "/") return new Response(PAGE, { headers: { "content-type": "text/html;charset=utf-8" } });
-    if (!env.APP_PASSWORD || req.headers.get("x-app-password") !== env.APP_PASSWORD)
+    const publicRes = await handlePublicRequest(req, env);
+    if (publicRes) return publicRes;
+    const principal = await authenticate(req, env);
+    if (!env.APP_PASSWORD || !principal)
       return Response.json({ error: "Wrong password, or APP_PASSWORD is not set" }, { status: 401 });
-    const usable = available(env);
+    const apiRes = await handleApiRequest(req, env, principal);
+    if (apiRes) return apiRes;
+    // BYOK: every request resolves only this principal's credentials.
+    const credentials = await resolveCredentials({ principal, vault: createContext(env).vault, env });
+    const usable = available(env, credentials);
     if (pathname === "/api/models") return Response.json(usable.map(({ id, name, effort }) => ({ id, name, effort })));
     if (pathname !== "/api/chat" || req.method !== "POST") return new Response(null, { status: 404 });
     try {
       const { messages, ids, mode, effort } = await req.json();
       const chosen = usable.filter((m) => ids.includes(m.id));
       if (!chosen.length) throw new Error("Tick a model first");
-      if (mode !== "battle") return Response.json({ answer: await ask(env, chosen[0], messages, effort) });
+      if (mode !== "battle") return Response.json({ answer: await ask(env, chosen[0], messages, effort, credentials) });
       if (chosen.length < 2) throw new Error("Battle needs two or more models");
-      return Response.json(await battle(env, chosen, messages, effort));
+      return Response.json(await battle(env, chosen, messages, effort, credentials));
     } catch (e) {
       return Response.json({ error: e.message }, { status: 502 });
     }

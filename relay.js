@@ -11,17 +11,22 @@ const API = {
   openrouter: ["https://openrouter.ai/api/v1/chat/completions", "OPENROUTER_API_KEY"],
   gemini: ["https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "GEMINI_API_KEY"],
 };
-export const available = (env) => MODELS.filter((m) => env[API[m.p][1]]);
+// `credentials` is a user-scoped map { provider -> key }. When omitted (owner
+// baseline path) the Worker's own secrets are used. No global pool of user keys.
+export const available = (env, credentials) => MODELS.filter((m) => credentials ? !!credentials[m.p] : !!env[API[m.p][1]]);
 
-export async function ask(env, m, messages, effort) {
+export async function ask(env, m, messages, effort, credentials) {
+  // Egress guard: only registered free models can ever be called.
+  if (!MODELS.some((x) => x.model === m.model && x.p === m.p)) throw new Error(`Unregistered model: ${m.model}`);
   const [url, key] = API[m.p];
+  const apiKey = credentials ? credentials[m.p] : env[key];
   const body = { model: m.model, messages, max_tokens: 2000 };
   if (m.effort && effort) body.reasoning_effort = effort;
   if (m.p === "openrouter") body.provider = { max_price: { prompt: 0, completion: 0 } };
   for (let attempt = 0; ; attempt++) {
     const r = await fetch(url, {
       method: "POST",
-      headers: { authorization: `Bearer ${env[key]}`, "content-type": "application/json" },
+      headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(60000),
     });
@@ -39,12 +44,12 @@ export async function ask(env, m, messages, effort) {
 
 const block = (list) => list.map((t, i) => `--- Answer ${i + 1} ---\n${t.slice(0, 3000)}`).join("\n");
 
-export async function battle(env, chosen, history, effort) {
+export async function battle(env, chosen, history, effort, credentials) {
   // With 3+ models the last one only judges; with 2 the first also judges.
   const debaters = chosen.length > 2 ? chosen.slice(0, -1) : chosen;
   let calls = 0;
   const failed = [], log = [];
-  const call = (m, msgs) => (calls++, ask(env, m, msgs, effort));
+  const call = (m, msgs) => (calls++, ask(env, m, msgs, effort, credentials));
   const attempt = (p) => p.catch((e) => (failed.push(e.message), null));
 
   // Round 1: independent answers, nobody sees the others.
