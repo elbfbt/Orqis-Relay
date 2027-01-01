@@ -9,7 +9,7 @@ A zero-cost multi-agent orchestration platform where **application code is the m
 
 ## What works today
 
-The baseline Worker still serves chat and a real Battle (independent answers, mutual challenges, anonymous judge), now with user-scoped credential resolution, signed HttpOnly sessions, BYOK endpoints, a DAG scheduler/state machine, validation and rework, structured replayable events, a compute router with resource reservations, skill manifest scanning, SSRF checks and a hard billing guard. 77 assertions run in `npm run build`; all use mocks, no real API calls.
+The baseline Worker still serves chat and a real Battle (independent answers, mutual challenges, anonymous judge) under a React/Vite app: Chat with a grouped capability-aware model picker, effort only where supported, streaming answers, file/image attachments, saved history and sanitised markdown; Battle with call count, judge and the argument; a Run dashboard with task states and event replay; and Settings for user-owned provider keys and the $0.00 cost panel. Behind it: signed HttpOnly sessions, BYOK endpoints, a DAG scheduler/state machine, validation and rework, structured replayable events, a compute router with resource reservations, skill manifest scanning, SSRF checks and a hard billing guard. 95 assertions run in `npm run build`, which also builds the UI; all use mocks, no real API calls.
 
 ## Docs
 
@@ -24,8 +24,9 @@ The baseline Worker still serves chat and a real Battle (independent answers, mu
 
 ## Setup (short version)
 
-1. Cloudflare dashboard → Workers & Pages → import this repo, build command `npm run build`, stay on Workers Free.
+1. Cloudflare dashboard → Workers & Pages → import this repo, build command `npm run build` (checks, typecheck, tests, then `vite build` into `dist/client`, served as Worker static assets), stay on Workers Free.
+   To inspect the UI without a Worker or keys: `npm run dev` on a computer, or the live preview in this workspace; responses carry `preview: true` and the app labels them as local mock data.
 2. Add secrets `APP_PASSWORD`, `SESSION_SECRET`, `GROQ_API_KEY` (plus optional ones in `DEPLOYMENT.md`). No card, no billing account.
 3. Run the real-API checklist in `FIRST_DEPLOY.md`; report any exact error text.
 
-Status: Phases A (import/deploy prep, merged) and the backend foundation of the master spec. **No Cloudflare deploy, real provider call, D1 binding, React UI or Oracle VM has been tested from this workspace.** Phase B (React app per `design/`) is next; `design/` files are visual reference mockups, not app code.
+Status: Phase A (import/deploy prep), the backend foundation and Phase B (React app per `design/`) are built and tested locally. **No Cloudflare deploy, real provider call, D1 binding, Durable Object or Oracle VM has been tested from this workspace.** Next: Governor/registry/quota panel, then the full engine on a mock model. `design/` files are visual reference mockups, not app code; the built app is in `web/`.

@@ -30,11 +30,15 @@ src/
   infrastructure/    cloudflare/ (session, credential-vault), providers/ (LLM adapter),
                      database/ (memory + D1 adapter, migrations/)
   api/               routes.js (UI -> API -> orchestrator -> adapters)
-worker.js            entry point + baseline page (unchanged UI)
+  infrastructure/providers/stream.js  one streaming egress for registered free models
+  infrastructure/database/memory-chat-store.js  saved chats behind a repository interface
+web/                 index.html, src/App.tsx, pages/, components/, lib/, styles.css
+vite.config.js       Vite build into dist/client + dev-only labelled mock API
+worker.js            entry point, ASSETS binding and baseline fallback page
 relay.js             existing egress function and Battle algorithm
 ```
 
-The domain/application layers have no Cloudflare imports. `worker.js` is the only entry point, so Wrangler can bundle the modules with no build step.
+The domain/application layers have no Cloudflare imports. `worker.js` is the only Worker entry point; Wrangler bundles it and serves `dist/client` through the `ASSETS` binding. The React app talks only to `/api/*` (same origin, signed cookie), never to a provider or D1 directly. Keys stay in the Worker.
 
 ## Execution architecture
 
@@ -89,11 +93,13 @@ No dependency can silently become paid: `ZERO_COST_MODE` is a constant, `hardBil
 
 | Master spec phase | State |
 | --- | --- |
-| 1 Foundation (frontend, D1, auth, chat, run model, agent model, workflow engine, events, provider abstraction, ZERO_COST_MODE) | Backend foundation + signed sessions + BYOK + domain/orchestrator/events/cost guard implemented and tested. React frontend and D1 binding are **not** built (Phase B of the original build order). |
-| 2 Multi-agent execution | Engine implemented with mocks and tested (concurrency, dependencies, validation, rework, synthesis, events, quota, cancellation). Live feed is an API (`/api/events/:runId`), not a UI yet. |
+| 1 Foundation (frontend, D1, auth, chat, run model, agent model, workflow engine, events, provider abstraction, ZERO_COST_MODE) | Backend foundation + signed sessions + BYOK + domain/orchestrator/events/cost guard + React/Vite frontend (Chat, Battle, Runs, Settings) implemented and tested. D1 binding still **not** wired; saved chats use a per-isolate repository. |
+| 2 Multi-agent execution | Engine implemented with mocks and tested (concurrency, dependencies, validation, rework, synthesis, events, quota, cancellation). Live feed is `/api/events/:runId`; the Runs dashboard shows real task states, a timeline of replayed events and "Couldn't verify" gaps. |
 | 3 Oracle | ComputeProvider abstraction, router, reservations, health and a signed-but-disabled Oracle adapter implemented and tested. No VM provisioned (conflict above). |
 | 4 Skills | SKILL.md parsing, license/trust scan, permissions and assignment implemented and tested. Installation UI and GitHub fetching are not built. |
 | 5 Advanced tools | SSRF-protected URL checking implemented and tested; search/PDF/Python/browser execution not built. |
-| 6 Advanced UI | Not built (deliberately after the backend works). |
+| 6 Advanced UI | Not built (visual workflow editor is a later phase); the four core screens are built now. |
 
-Untested: any real provider call, Cloudflare deploy, D1 binding/migrations against a real database, the React UI (does not exist yet), and any Oracle job against a real VM.
+The `web/src/lib/markdown.ts` renderer escapes all source text and emits only a fixed tag set; streamed `<think>` blocks are removed server-side and again in the client. `npx impeccable detect` reports no findings.
+
+Untested: any real provider call, Cloudflare deploy, D1 binding/migrations against a real database, the React UI in iPad Safari against a live Worker, and any Oracle job against a real VM. The UI was built and its local mock preview was exercised here.

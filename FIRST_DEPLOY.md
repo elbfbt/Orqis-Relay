@@ -6,7 +6,7 @@ This is the part only you can do, from iPad Safari. I have not deployed this Wor
 
 1. Open the Cloudflare dashboard, **Workers & Pages** → **Create**.
 2. Choose **Import a repository** / connect GitHub, pick `elbfbt/Orqis-Relay`, branch `arena/d1098835-orqis-relay`.
-3. Framework preset: none. Build command: `npm run build` (this runs `node --check` and the tests; a failing test blocks the deploy). If a deploy command is offered, leave it as `npx wrangler deploy`.
+3. Framework preset: none. Build command: `npm run build` (checks, typecheck, tests, then `vite build` into `dist/client`; a failing test blocks the deploy). If a deploy command is offered, leave it as `npx wrangler deploy` so the `ASSETS` binding in `wrangler.jsonc` is used.
 4. Keep the account on **Workers Free**. Do not add a card, a billing account, or a spending-limit upgrade.
 5. Tap **Deploy**.
 
@@ -26,12 +26,13 @@ Never paste a key into the page, a prompt, an issue, or the repo. If a key is ex
 
 Open `https://<your-worker>.workers.dev` in Safari and tap through:
 
-1. Type `APP_PASSWORD` in the password field, tap **Connect**. The model list should show only models whose key is set. If it says "No API keys set", the secrets did not reach this version.
-2. For **each** model: tick exactly one, keep **Just chat**, send `Reply with the single word OK.` Expect an answer. The Effort selector should appear only for the three Groq models (no fake slider).
-3. Tick **two** models. The Battle radio should become enabled and say it uses about 5 calls instead of 1. Choose **Battle**, send `Which is bigger, 9.9 or 9.11? Explain briefly.` Expect `Battle ran. Judge: ... 5 calls.` plus **Show the argument** with opening answers and challenge/revision entries. Any failure appears in the same line; do not treat "Battle did not complete" as a successful battle.
-4. Tell me the exact error text for any model or Battle that fails, and I will fix it.
+1. Sign in with `APP_PASSWORD` on the React app's sign-in screen. **Settings → AI providers** should list "Your API key" for any Worker secret that is set (`GROQ_API_KEY` etc.). If nothing is configured, the app says "Configure your AI provider to begin" — the secrets did not reach this version, or the friend needs to add their own key.
+2. In **Chat**, open the grouped model picker and choose exactly one model. Only configured providers' models appear. Effort appears only for the three Groq models (no fake slider). Send `Reply with the single word OK.` and expect a streamed answer. Save history should then appear under **Saved history**.
+3. On a vision model (`qwen`), attach a small image and ask what it shows; on any model, attach a small `.txt`, `.pdf` or `.docx` and ask about its contents. Files are read in the browser; only this turn's text or image is sent.
+4. Go to **Battle** and choose **two** models. **Run battle** stays disabled with a reason until two are chosen. Send `Which is bigger, 9.9 or 9.11? Explain briefly.` Expect a "Battle ran" pill, the call count (about 5), the judge, and **Show the argument** with opening answers and challenge/revision entries. Do not treat "Battle did not complete" as a successful battle.
+5. Tell me the exact error text for any model, file or Battle that fails, and I will fix it.
 
-Note for now: Battle has no search step, so it tests reasoning, not facts, and models can share a mistake. The UI warning for that is part of a later phase.
+Battle has no search step, so it tests reasoning, not facts, and models can share a mistake; the page says so. The old inline HTML page remains as a fallback only when the Worker has no `ASSETS` binding (used by local tests).
 
 ## 4. Optional spike (do before the orchestrator phase)
 
@@ -50,7 +51,7 @@ Note for now: Battle has no search step, so it tests reasoning, not facts, and m
 ## What was actually run here
 
 - The extraction script on `ORQIS_RELAY_PROMPT.txt`: 14 files, every sha256 matched, committed unchanged as `Import Orqis Relay baseline`.
-- `npm run build`: syntax checks, strict TypeScript checking of `src/`, plus 77 assertions across Battle, Worker, BYOK, cost policy, workflow, validation, orchestrator, compute, skills and SSRF tests, using fake model replies only.
+- `npm run build`: syntax checks, strict TypeScript checking of `src/` and `web/src/`, 95 assertions (including markdown sanitisation, streaming, file handling, registry, saved chats and ASSETS routing) using fake model replies only, then `vite build`. `npx impeccable detect` reports no findings; `wrangler deploy --dry-run` bundled with one `ASSETS` binding.
 - Official Cloudflare, Oracle, Groq, OpenRouter, Gemini and Tavily free-limit pages were fetched and recorded in `FREE_LIMITS.md`.
 
-Not run: Cloudflare deploy, real API calls, `spike/`, `npx impeccable detect` (no React UI yet).
+Not run: Cloudflare deploy, real API calls, `spike/`, the React UI in iPad Safari against a live Worker (only its local labelled mock preview was exercised here).

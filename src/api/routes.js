@@ -11,11 +11,14 @@ import { createComputeRouter } from "../application/compute.js";
 import { ZERO_COST_MODE, COST_POLICY, COST_DISPLAY } from "../domain/cost-policy.js";
 import { publicError, AuthorizationError, PolicyViolationError } from "../domain/errors.js";
 import { redact } from "../domain/events.js";
-import { PROVIDER_REGISTRY } from "../domain/model-registry.js";
+import { PROVIDER_REGISTRY, MODEL_REGISTRY, DATE_CHECKED } from "../domain/model-registry.js";
+import { createMemoryChatStore } from "../infrastructure/database/memory-chat-store.js";
+import { askStream, toEventStream } from "../infrastructure/providers/stream.js";
 
 /** Module-scope state is per-isolate; a Durable Object vault is a later phase. */
 const limiter = createLoginLimiter();
 const runStore = createMemoryRunStore();
+const chatStore = createMemoryChatStore();
 /** @type {ReturnType<typeof createCredentialVault> | null} */
 let vaultCache = null;
 
@@ -27,7 +30,7 @@ export function createContext(env) {
       ...(typeof env.CREDENTIAL_ENCRYPTION_KEY === "string" ? { encryptionSecret: env.CREDENTIAL_ENCRYPTION_KEY } : {}),
     });
   }
-  return { vault: vaultCache, runStore, limiter };
+  return { vault: vaultCache, runStore, chatStore, limiter };
 }
 
 /** @param {Request} req @param {Record<string, unknown>} env */
@@ -111,6 +114,42 @@ export async function handleApiRequest(req, env, principal) {
       compute: await compute.health(),
       costDisplay: COST_DISPLAY,
     });
+  }
+  if (pathname === "/api/registry") {
+    return Response.json({
+      models: MODEL_REGISTRY.filter((m) => !!credentials[m.provider]),
+      providers: PROVIDER_REGISTRY.map((p) => ({ id: p.id })),
+      dateChecked: DATE_CHECKED,
+    });
+  }
+  if (pathname === "/api/chats" && method === "GET") {
+    return Response.json({ chats: await ctx.chatStore.list(principal.userId) });
+  }
+  if (pathname === "/api/chats" && method === "POST") {
+    assertSameOrigin(req);
+    const { id, title, messages } = await jsonBody(req);
+    try { return Response.json(await ctx.chatStore.save({ id, userId: principal.userId, title, messages })); }
+    catch (e) { return fail(e); }
+  }
+  if (pathname.startsWith("/api/chats/") && method === "DELETE") {
+    assertSameOrigin(req);
+    try { await ctx.chatStore.remove(principal.userId, decodeURIComponent(pathname.slice("/api/chats/".length))); }
+    catch (e) { return fail(e); }
+    return Response.json({ ok: true });
+  }
+  if (pathname === "/api/chat/stream" && method === "POST") {
+    assertSameOrigin(req);
+    const { messages, ids, effort } = await jsonBody(req);
+    if (!Array.isArray(messages) || !messages.length || !Array.isArray(ids) || !ids.length) return Response.json({ error: "Message and model are required" }, { status: 400 });
+    const model = MODEL_REGISTRY.find((m) => ids.includes(m.id) && !!credentials[m.provider]);
+    if (!model) return Response.json({ error: "Choose a configured free model" }, { status: 400 });
+    try {
+      const upstream = await askStream({ model, messages, effort, credentials });
+      return new Response(toEventStream(upstream), { headers: { "content-type": "text/event-stream;charset=utf-8", "cache-control": "no-cache" } });
+    } catch (e) { return fail(e); }
+  }
+  if (pathname === "/api/runs" && method === "GET") {
+    return Response.json({ runs: await ctx.runStore.list(principal.userId) });
   }
   if (pathname === "/api/runs" && method === "POST") {
     assertSameOrigin(req);

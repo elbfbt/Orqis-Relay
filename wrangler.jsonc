@@ -1,1 +1,12 @@
-{"name":"orqis-relay","main":"worker.js","compatibility_date":"2026-12-01","observability":{"enabled":true}}
+{
+  "name": "orqis-relay",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  // Built React app from `npm run build:ui`; served as free Workers static assets.
+  "assets": {
+    "directory": "./dist/client",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
+  }
+}
