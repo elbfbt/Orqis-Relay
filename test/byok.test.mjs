@@ -99,13 +99,17 @@ test("agents, skills, events and errors cannot contain a key", async () => {
   assert.doesNotThrow(() => assertNoSecretsInContext({ goal: "research tuition" }, credentials));
 });
 
-test("owner's Worker secrets are unreachable for guests, visible only to the owner", async () => {
+test("accidental global provider secrets are never a fallback, even for the owner", async () => {
   const vault = createCredentialVault({ store: createMockStorage() });
+  // env deliberately contains GROQ_API_KEY and OPENROUTER_API_KEY.
   const a = await resolveCredentials({ principal: owner, vault, env });
   const b = await resolveCredentials({ principal: guest, vault, env });
-  assert.equal(a.groq, "OWNER_GROQ_KEY_12345");
-  assert.equal(a.openrouter, "OWNER_OR_KEY_12345");
+  assert.deepEqual(a, {});
   assert.deepEqual(b, {});
+  await vault.put({ userId: "owner", provider: "groq", key: "OWNER_BYOK_KEY_12345" });
+  const configured = await resolveCredentials({ principal: owner, vault, env });
+  assert.deepEqual(configured, { groq: "OWNER_BYOK_KEY_12345" });
+  assert.deepEqual(await resolveCredentials({ principal: guest, vault, env }), {});
 });
 
 test("session-only is the default; persistent storage is AES-GCM ciphertext", async () => {

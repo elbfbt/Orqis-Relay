@@ -2,22 +2,24 @@
 
 ## Secrets
 
-- Provider keys live only in Cloudflare Worker secrets (owner) or in the server-side credential vault (BYOK). They are never in code, HTML, frontend JS, client env vars, cookies, localStorage, logs, events, agent prompts, skills, error messages or GitHub files.
+- Provider keys live **only** in the per-user server-side credential vault (BYOK). No Worker-level provider secret is read by the app: `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `GEMINI_API_KEY` or similar in `env` is ignored even for the owner. A key is never in code, HTML, frontend JS, client env vars, cookies, localStorage, logs, events, agent prompts, skills, error messages or GitHub files.
 - `.env`, `.dev.vars`, `*.pem`, `*.key`, OCI config and credential JSON are ignored by `.gitignore`; `.env.example` has variable names only.
 - `publicError()` never returns a raw stack trace or raw provider error body. `redact()` strips `sk-`, `gsk_`, `AIza`, `Bearer` and `api_key/authorization/...` patterns from events and errors.
-- No credential was found in the existing Git history (only README and the prompt baseline were present). If a key is ever exposed, rotate it in the provider console and update the Worker secret — deleting a file does not remove it from history.
+- No credential was found in the existing Git history (only README and the prompt baseline were present). If a key is ever exposed, rotate it in the provider console and re-add it in Settings → AI providers — deleting a file does not remove it from history.
+- Test-only fake keys are passed explicitly in `test/*.test.mjs`; some test `env` objects deliberately contain global provider keys to prove they are never used. Neither the Vite dev mock API (`apply: "serve"`) nor any test credential is part of a build or deploy.
 
 ## BYOK isolation
 
-- `resolveCredentials()` returns only the current principal's map. For guests, Worker secrets are unreachable; for the owner, their own BYOK entries take precedence over their own Worker secrets.
+- `resolveCredentials()` returns only the current principal's vault entries; `env` is not a credential source. `available()`, `ask()`, `battle()`, `askStream()` and `createUserLLMProvider()` require that map and refuse to send `Bearer` without it (`PROVIDER_NOT_CONFIGURED`). `/api/chat`, `/api/chat/stream` and `/api/runs` (POST) return that error before any egress; `/api/models`, `/api/registry`, `/api/providers` and `/api/health` simply show empty lists.
+- `redact()` replaces realistic provider key shapes with `[redacted]` in events and errors; `publicError()` never returns a raw provider message or stack trace; `assertNoSecretsInContext()` blocks any configured key from entering agent or synthesis context.
 - `assertOwnership()`, `createMemoryRunStore`, `createMemoryChatStore`, `createMemoryFileStore` and `vault.assertIsolation` enforce `user_id` server-side; obscure ids are not authorisation.
-- Each agent in a run inherits that run's user-scoped credentials. `assertNoSecretsInContext()` blocks any key from entering agent or synthesis context. Skills receive name/description only and can never grant a tool, secret, shell, network or filesystem permission.
+- Each agent in a run inherits that run's user-scoped credentials. Skills receive name/description only and can never grant a tool, secret, shell, network or filesystem permission.
 - Session-only credentials are the default and live in isolate memory with a TTL. Persistent credentials are AES-GCM ciphertext (Web Crypto, random 12-byte IV) under `CREDENTIAL_ENCRYPTION_KEY`; there is no plaintext persistence and no invented cryptography.
 
 ## Authentication, sessions, CSRF
 
 - `APP_PASSWORD` (owner) and optional `GUEST_PASSWORD` (friend) are compared in constant time. Login is rate limited (5/min per IP) and returns a signed HMAC-SHA256, `HttpOnly; Secure; SameSite=Strict` cookie with a 12-hour expiry.
-- Cookie-authenticated writes require same-origin (`Origin` host must match). The legacy `x-app-password` header path remains for the existing page.
+- Cookie-authenticated writes require same-origin (`Origin` host must match). The legacy `x-app-password` header path remains for the fallback page and tests; it grants no provider credential.
 - Guest sessions get a random session-scoped identity; persistent storage is owner-only.
 
 ## Network and tools

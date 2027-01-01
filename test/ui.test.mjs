@@ -6,6 +6,7 @@ import { renderMarkdown, stripThinking } from "../web/src/lib/markdown.ts";
 import { estimateTokens, isImageFile, isPdf, safeName, tooBigForModel } from "../web/src/lib/files.ts";
 import { createThinkStripper, toEventStream, toProviderMessages, askStream } from "../src/infrastructure/providers/stream.js";
 import { MODEL_REGISTRY } from "../src/domain/model-registry.js";
+import { ProviderNotConfiguredError } from "../src/domain/errors.js";
 import { chatRequestSchema, runRequestSchema } from "../web/src/lib/schemas.ts";
 
 const sse = (lines) => new ReadableStream({
@@ -76,7 +77,7 @@ test("streaming egress only accepts registered free models with the user's own k
   assert.equal(calls[0].body.model, "qwen/qwen3.8-27b");
   assert.equal(calls[0].body.stream, true);
   await assert.rejects(() => askStream({ model: { ...qwen, model: "paid/model" }, messages: [], credentials: { groq: "x" }, fetchImpl }), /not in the free registry/);
-  await assert.rejects(() => askStream({ model: qwen, messages: [], credentials: {}, fetchImpl }), /No credential/);
+  await assert.rejects(() => askStream({ model: qwen, messages: [], credentials: {}, fetchImpl }), ProviderNotConfiguredError);
 });
 
 test("file helpers classify safely and label token estimates", () => {

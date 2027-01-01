@@ -67,7 +67,7 @@ export default function Chat({ models, chats, setChats, privateMode, onPrivateMo
     const body = { messages: providerMessages, ids: [model?.id ?? ""], mode: "chat", ...(model?.effort ? { effort } : {}) };
     const parsed = chatRequestSchema.safeParse(body);
     if (!parsed.success) { setError("Check the message and model before sending."); return; }
-    if (!model) { setError("Choose a model first."); return; }
+    if (!model) { setError(models.length ? "Choose a model first." : "Configure your AI provider to begin."); return; }
     if (tooBigForModel(contextTokens, model.context)) { setError("These files may exceed the model's context window. Remove a file and try again."); return; }
     setMessages((prev) => [...prev, userMessage]); setDraft(""); setAttachments([]);
     setBusy(true); setStreamText("");
@@ -104,7 +104,7 @@ export default function Chat({ models, chats, setChats, privateMode, onPrivateMo
       </div>)}</div>
     </div>}
     <div className="thread" ref={thread} aria-live="polite">
-      {!messages.length && !streamText && <div className="empty"><h2>Start with a question</h2><p>Saved history, files and images work on models that support them.</p></div>}
+      {!messages.length && !streamText && <div className="empty"><h2>{models.length ? "Start with a question" : "Configure your AI provider to begin"}</h2><p>{models.length ? "Saved history, files and images work on models that support them." : "Add your own key in Settings → AI providers. No shared key is used."}</p></div>}
       {messages.map((m, i) => <div className={`bubble ${m.role}`} key={i}>
         <div className="meta"><span>{m.role === "user" ? "You" : m.model ?? "Assistant"}</span>
           {m.attachments?.map((a, j) => <span className="pill" key={j}>{a.name} · {formatTokens(a.tokens)}</span>)}

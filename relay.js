@@ -1,4 +1,5 @@
 // The only models this app can call. Free tiers only; never add a card to these accounts.
+import { ProviderNotConfiguredError } from "./src/domain/errors.js";
 export const MODELS = [
   { id: "oss120", name: "GPT-OSS 120B (Groq)", p: "groq", model: "openai/gpt-oss-120b", effort: true },
   { id: "qwen", name: "Qwen 3.8 27B (Groq)", p: "groq", model: "qwen/qwen3.8-27b", effort: true },
@@ -7,19 +8,20 @@ export const MODELS = [
   { id: "gemini", name: "Gemini 3.8 Flash (learns from prompts)", p: "gemini", model: "gemini-3.8-flash" },
 ];
 const API = {
-  groq: ["https://api.groq.com/openai/v1/chat/completions", "GROQ_API_KEY"],
-  openrouter: ["https://openrouter.ai/api/v1/chat/completions", "OPENROUTER_API_KEY"],
-  gemini: ["https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "GEMINI_API_KEY"],
+  groq: "https://api.groq.com/openai/v1/chat/completions",
+  openrouter: "https://openrouter.ai/api/v1/chat/completions",
+  gemini: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
 };
-// `credentials` is a user-scoped map { provider -> key }. When omitted (owner
-// baseline path) the Worker's own secrets are used. No global pool of user keys.
-export const available = (env, credentials) => MODELS.filter((m) => credentials ? !!credentials[m.p] : !!env[API[m.p][1]]);
+// Strict BYOK: `credentials` is the user-scoped map { provider -> key } built by
+// resolveCredentials. Worker env is never read here; there is no shared key.
+export const available = (credentials) => MODELS.filter((m) => !!credentials?.[m.p]);
 
-export async function ask(env, m, messages, effort, credentials) {
+export async function ask(m, messages, effort, credentials) {
   // Egress guard: only registered free models can ever be called.
   if (!MODELS.some((x) => x.model === m.model && x.p === m.p)) throw new Error(`Unregistered model: ${m.model}`);
-  const [url, key] = API[m.p];
-  const apiKey = credentials ? credentials[m.p] : env[key];
+  const url = API[m.p];
+  const apiKey = credentials?.[m.p];
+  if (!apiKey) throw new ProviderNotConfiguredError();
   const body = { model: m.model, messages, max_tokens: 2000 };
   if (m.effort && effort) body.reasoning_effort = effort;
   if (m.p === "openrouter") body.provider = { max_price: { prompt: 0, completion: 0 } };
@@ -44,12 +46,12 @@ export async function ask(env, m, messages, effort, credentials) {
 
 const block = (list) => list.map((t, i) => `--- Answer ${i + 1} ---\n${t.slice(0, 3000)}`).join("\n");
 
-export async function battle(env, chosen, history, effort, credentials) {
+export async function battle(chosen, history, effort, credentials) {
   // With 3+ models the last one only judges; with 2 the first also judges.
   const debaters = chosen.length > 2 ? chosen.slice(0, -1) : chosen;
   let calls = 0;
   const failed = [], log = [];
-  const call = (m, msgs) => (calls++, ask(env, m, msgs, effort, credentials));
+  const call = (m, msgs) => (calls++, ask(m, msgs, effort, credentials));
   const attempt = (p) => p.catch((e) => (failed.push(e.message), null));
 
   // Round 1: independent answers, nobody sees the others.
