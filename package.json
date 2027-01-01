@@ -1,1 +1,12 @@
-{"name":"orqis-relay","private":true,"type":"module","devDependencies":{"wrangler":"^4.0.0"}}
+{
+  "name": "orqis-relay",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node --check worker.js && node --check relay.js",
+    "build": "npm run check && npm test",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "devDependencies": { "wrangler": "^4.0.0" }
+}
